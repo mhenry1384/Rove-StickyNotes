@@ -41,6 +41,10 @@ struct Note {
     on_top: bool,
     #[serde(default)]
     closed_at: Option<u64>,
+    /// Logical height the text area may grow to before it scrolls, set by dragging the bottom
+    /// edge of a note that has a scrollbar. None means the default (see note.js).
+    #[serde(default)]
+    max_text_height: Option<f64>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -223,6 +227,7 @@ fn create_note(app: &AppHandle) {
         height: DEFAULT_HEIGHT,
         on_top: true,
         closed_at: None,
+        max_text_height: None,
     };
     // Open just inside the right edge and vertically centred in the work area of the monitor
     // under the mouse (falling back to the primary monitor), then pull it fully on screen.
@@ -405,6 +410,21 @@ fn fit_note_height(window: WebviewWindow, height: f64, state: tauri::State<AppSt
     let _ = window.set_position(PhysicalPosition::new(note.x, note.y));
 }
 
+/// Saves how tall a note's text may grow before it scrolls (dragged with its bottom edge).
+#[tauri::command]
+fn set_max_text_height(window: WebviewWindow, height: f64, state: tauri::State<AppState>) {
+    let Some(id) = note_id(window.label()) else {
+        return;
+    };
+    let mut data = state.data.lock().unwrap();
+    if let Some(note) = data.notes.iter_mut().find(|n| n.id == id) {
+        if note.max_text_height != Some(height) {
+            note.max_text_height = Some(height);
+            state.mark_dirty();
+        }
+    }
+}
+
 /// Sets a note's width from its edge handles. When dragging the left edge, `right` is the
 /// logical x of the right edge, which stays put while the left edge moves.
 #[tauri::command]
@@ -462,6 +482,7 @@ fn main() {
             set_on_top,
             fit_note_height,
             resize_note_width,
+            set_max_text_height,
             get_closed,
             restore_note
         ])
@@ -498,7 +519,8 @@ fn main() {
             let start_at_login = handle.state::<AppState>().data.lock().unwrap().start_at_login;
             apply_start_at_login(&handle, start_at_login);
 
-            let version = app.package_info().version.to_string();
+            // Versions are plain integers (5, 6, ...); the semver the tooling needs is N.0.0.
+            let version = app.package_info().version.major.to_string();
             let new_item = MenuItem::with_id(app, "new", "New Note", true, None::<&str>)?;
             let about_item = MenuItem::with_id(
                 app,

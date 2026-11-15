@@ -8,14 +8,14 @@ Commit and push all changes directly to `main`, not a feature branch, unless the
 
 Every time you do a release build, on Windows or macOS:
 
-1. **If there are uncommitted changes** (check `git status --porcelain`), **increment the version number** before building. If the working tree is clean, keep the current version and build without bumping, which is the normal case after pulling the source onto a Mac. Bump the patch version (e.g. `0.1.1` → `0.1.2`) unless told otherwise, and keep these in sync:
+1. **If there are uncommitted changes** (check `git status --porcelain`), **increment the version number** before building. If the working tree is clean, keep the current version and build without bumping, which is the normal case after pulling the source onto a Mac. The version is a simple integer (5, 6, 7, ...). Because npm and Cargo require semver, the files store it as `N.0.0` (e.g. `5.0.0`) and the About menu item shows only the major number. Bump to the next integer (e.g. `5.0.0` → `6.0.0`) unless told otherwise, and keep these in sync:
    - `src-tauri/tauri.conf.json` (`version`, shown in the tray menu's About item)
    - `package.json` (`version`)
    - `package-lock.json` (both the top-level `version` and the one under `packages[""]`)
    - `src-tauri/Cargo.toml` (`[package] version`)
    - `src-tauri/Cargo.lock` (the `version` of the `rove-stickynotes` package)
 
-   Bump `package.json` and `package-lock.json` together by running `npm version patch --no-git-tag-version`. Never edit the version in `package.json` by hand, because that leaves `package-lock.json` behind.
+   Bump `package.json` and `package-lock.json` together by running `npm version major --no-git-tag-version`. Never edit the version in `package.json` by hand, because that leaves `package-lock.json` behind.
 
    **Before building, whether or not you bumped, confirm all the files above show the same version.** If a lockfile is behind on a clean tree, correct it to match without bumping the version, and commit it.
 2. **If the app is already running, stop it** before building, without asking:

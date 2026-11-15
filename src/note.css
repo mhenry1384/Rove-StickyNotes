@@ -139,7 +139,8 @@ body {
   visibility: hidden;
 }
 
-/* Width-only resize handles; the height follows the text. */
+/* Width resize handles; the height follows the text, except that the bottom edge of a note
+   whose text scrolls can be dragged to change how tall it may grow. */
 .edge {
   position: absolute;
   top: 0;
@@ -155,6 +156,21 @@ body {
 
 #edge-right {
   right: 0;
+}
+
+#edge-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  cursor: ns-resize;
+  z-index: 2;
+  display: none;
+}
+
+body.scrolls #edge-bottom {
+  display: block;
 }
 
 ::-webkit-scrollbar {

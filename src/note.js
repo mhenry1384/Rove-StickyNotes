@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-// The note grows and shrinks to fit its lines, up to this many; after that the text scrolls.
+// The note grows and shrinks to fit its lines, up to this many by default; after that the text
+// scrolls. Dragging the bottom edge of a scrolling note changes that limit for the note.
 const MAX_AUTO_LINES = 10;
 // Top + bottom window border (see body in note.css).
 const BORDER = 2;
@@ -14,6 +15,7 @@ const pin = document.getElementById("pin");
 const closeButton = document.getElementById("close");
 const text = document.getElementById("text");
 const measure = document.getElementById("measure");
+const bottomEdge = document.getElementById("edge-bottom");
 
 const css = getComputedStyle(document.documentElement);
 const px = (name) => parseFloat(css.getPropertyValue(name));
@@ -22,6 +24,11 @@ const titlebarHeight = px("--titlebar-height");
 const padY = px("--pad-y");
 
 let onTop = false;
+// Tallest the text area may grow before it scrolls; null means MAX_AUTO_LINES lines.
+let maxTextHeight = null;
+
+const defaultMaxHeight = () => MAX_AUTO_LINES * lineHeight + 2 * padY;
+const minMaxHeight = () => lineHeight + 2 * padY;
 
 function setPin(value) {
   onTop = value;
@@ -38,10 +45,13 @@ async function fitToText() {
   measure.style.width = `${text.getBoundingClientRect().width}px`;
   measure.value = text.value;
   const contentHeight = measure.scrollHeight;
-  const maxHeight = MAX_AUTO_LINES * lineHeight + 2 * padY;
+  const maxHeight = maxTextHeight ?? defaultMaxHeight();
   const textHeight = Math.min(contentHeight, maxHeight);
   // Only allow a scrollbar once the note has stopped growing; below that the text always fits.
-  text.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
+  const scrolls = contentHeight > maxHeight;
+  text.style.overflowY = scrolls ? "auto" : "hidden";
+  // While it scrolls, the bottom edge can be dragged to make the note taller (or shorter).
+  document.body.classList.toggle("scrolls", scrolls);
   // Size the textarea right away so it never has to scroll while the window catches up;
   // otherwise the text jumps up past the top margin for a frame on each new line.
   text.style.height = `${textHeight}px`;
@@ -79,6 +89,31 @@ for (const edge of document.querySelectorAll(".edge")) {
   });
 }
 
+// Drag the bottom edge of a scrolling note to change how tall it may grow.
+bottomEdge.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  bottomEdge.setPointerCapture(e.pointerId);
+  const startY = e.screenY;
+  const startHeight = text.getBoundingClientRect().height;
+  // Leave room for the title bar and border within the screen's usable height.
+  const limit = window.screen.availHeight - titlebarHeight - BORDER;
+  const onMove = (e) => {
+    const height = startHeight + e.screenY - startY;
+    maxTextHeight = Math.max(minMaxHeight(), Math.min(limit, height));
+    fitToText();
+  };
+  const onUp = () => {
+    bottomEdge.removeEventListener("pointermove", onMove);
+    bottomEdge.removeEventListener("lostpointercapture", onUp);
+    if (maxTextHeight !== null) {
+      invoke("set_max_text_height", { height: maxTextHeight });
+    }
+  };
+  bottomEdge.addEventListener("pointermove", onMove);
+  bottomEdge.addEventListener("lostpointercapture", onUp);
+});
+
 // Belt and braces for overflow: clip in note.css; the page itself should never scroll.
 window.addEventListener("scroll", () => window.scrollTo(0, 0));
 
@@ -111,6 +146,7 @@ invoke("get_note", { id }).then((note) => {
   if (note) {
     text.value = note.text;
     setPin(note.on_top);
+    maxTextHeight = note.max_text_height ?? null;
   }
   text.focus();
   text.setSelectionRange(text.value.length, text.value.length);
