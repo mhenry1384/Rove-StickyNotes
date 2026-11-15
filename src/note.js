@@ -96,8 +96,10 @@ bottomEdge.addEventListener("pointerdown", (e) => {
   bottomEdge.setPointerCapture(e.pointerId);
   const startY = e.screenY;
   const startHeight = text.getBoundingClientRect().height;
-  // Leave room for the title bar and border within the screen's usable height.
-  const limit = window.screen.availHeight - titlebarHeight - BORDER;
+  // Keep the top edge where it is: the note may only grow down to the bottom of the screen's
+  // usable area. Growing past it would make fit_note_height push the whole note up.
+  const screenBottom = (window.screen.availTop ?? 0) + window.screen.availHeight;
+  const limit = screenBottom - window.screenY - titlebarHeight - BORDER;
   const onMove = (e) => {
     const height = startHeight + e.screenY - startY;
     maxTextHeight = Math.max(minMaxHeight(), Math.min(limit, height));
