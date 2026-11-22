@@ -42,3 +42,9 @@ Every time you do a release build, on Windows or macOS:
 ## Installers
 
 Never create an installer (MSI, NSIS, DMG, etc.) unless explicitly asked. To build installers when asked, run `pnpm exec tauri build` (bundling is configured in `src-tauri/tauri.conf.json`).
+
+## Debug Builds
+
+- Don't build debug versions (`pnpm tauri dev`, `cargo build`, `cargo run`, or anything else that
+  writes to `src-tauri/target/debug/`) unless the user explicitly asks for one, or you need a debug
+  build to track down an issue. Use release builds otherwise.
