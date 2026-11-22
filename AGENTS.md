@@ -11,11 +11,10 @@ Every time you do a release build, on Windows or macOS:
 1. **If there are uncommitted changes** (check `git status --porcelain`), **increment the version number** before building. If the working tree is clean, keep the current version and build without bumping, which is the normal case after pulling the source onto a Mac. The version is a simple integer (5, 6, 7, ...). Because npm and Cargo require semver, the files store it as `N.0.0` (e.g. `5.0.0`) and the About menu item shows only the major number. Bump to the next integer (e.g. `5.0.0` → `6.0.0`) unless told otherwise, and keep these in sync:
    - `src-tauri/tauri.conf.json` (`version`, shown in the tray menu's About item)
    - `package.json` (`version`)
-   - `package-lock.json` (both the top-level `version` and the one under `packages[""]`)
    - `src-tauri/Cargo.toml` (`[package] version`)
    - `src-tauri/Cargo.lock` (the `version` of the `rove-stickynotes` package)
 
-   Bump `package.json` and `package-lock.json` together by running `npm version major --no-git-tag-version`. Never edit the version in `package.json` by hand, because that leaves `package-lock.json` behind.
+   Bump `package.json` by running `pnpm version major --no-git-tag-version`.
 
    **Before building, whether or not you bumped, confirm all the files above show the same version.** If a lockfile is behind on a clean tree, correct it to match without bumping the version, and commit it.
 2. **If the app is already running, stop it** before building, without asking:
@@ -28,8 +27,8 @@ Every time you do a release build, on Windows or macOS:
      pkill -x rove-stickynotes
      ```
 3. **Do the build**:
-   - Windows: `npm run build` (exe only)
-   - macOS: `npm run tauri build -- --bundles app` (app bundle only, no DMG)
+   - Windows: `pnpm build` (exe only)
+   - macOS: `pnpm tauri build --bundles app` (app bundle only, no DMG)
 4. **Restart the app** after a successful build, if you stopped it in step 2:
    - Windows:
      ```powershell
@@ -42,4 +41,4 @@ Every time you do a release build, on Windows or macOS:
 
 ## Installers
 
-Never create an installer (MSI, NSIS, DMG, etc.) unless explicitly asked. To build installers when asked, run `npx tauri build` (bundling is configured in `src-tauri/tauri.conf.json`).
+Never create an installer (MSI, NSIS, DMG, etc.) unless explicitly asked. To build installers when asked, run `pnpm exec tauri build` (bundling is configured in `src-tauri/tauri.conf.json`).

@@ -23,9 +23,9 @@ Data is stored in `notes.json` in the app data folder:
 ## Development
 
 ```sh
-npm install
-npm run dev     # run with hot reload
-npm run build   # release build + installers in src-tauri/target/release/bundle
+pnpm install
+pnpm dev     # run with hot reload
+pnpm build   # release build + installers in src-tauri/target/release/bundle
 ```
 
 Project layout:

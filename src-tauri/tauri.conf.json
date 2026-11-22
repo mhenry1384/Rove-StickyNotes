@@ -4,8 +4,8 @@
   "version": "6.0.0",
   "identifier": "com.rove.stickynotes",
   "build": {
-    "beforeDevCommand": "npm run vite",
-    "beforeBuildCommand": "npm run vite build",
+    "beforeDevCommand": "pnpm vite",
+    "beforeBuildCommand": "pnpm vite build",
     "devUrl": "http://localhost:5174",
     "frontendDist": "../dist"
   },
