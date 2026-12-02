@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, PhysicalPosition, RunEvent, WebviewUrl,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
@@ -425,10 +425,22 @@ fn set_max_text_height(window: WebviewWindow, height: f64, state: tauri::State<A
     }
 }
 
-/// Sets a note's width from its edge handles. When dragging the left edge, `right` is the
-/// logical x of the right edge, which stays put while the left edge moves.
+/// Returns the physical x of a note's right edge, read when a left-edge drag starts. It comes
+/// from the native window rather than the page's `window.screenX`, which WKWebView on macOS
+/// doesn't report as the window's real screen position (it made the note jump to the left
+/// edge of the screen).
 #[tauri::command]
-fn resize_note_width(window: WebviewWindow, width: f64, right: Option<f64>) {
+fn note_right_edge(window: WebviewWindow) -> Option<i32> {
+    let pos = window.outer_position().ok()?;
+    let size = window.outer_size().ok()?;
+    Some(pos.x + size.width as i32)
+}
+
+/// Sets a note's width from its edge handles. When dragging the left edge, `right` is the
+/// physical x of the right edge (from `note_right_edge`), which stays put while the left edge
+/// moves.
+#[tauri::command]
+fn resize_note_width(window: WebviewWindow, width: f64, right: Option<i32>) {
     let width = width.max(MIN_WIDTH);
     let scale = window.scale_factor().unwrap_or(1.0);
     let Ok(size) = window.inner_size() else {
@@ -437,8 +449,8 @@ fn resize_note_width(window: WebviewWindow, width: f64, right: Option<f64>) {
     let height = size.to_logical::<f64>(scale).height;
     let _ = window.set_size(LogicalSize::new(width, height));
     if let (Some(right), Ok(pos)) = (right, window.outer_position()) {
-        let y = pos.to_logical::<f64>(scale).y;
-        let _ = window.set_position(LogicalPosition::new(right - width, y));
+        let x = right - (width * scale).round() as i32;
+        let _ = window.set_position(PhysicalPosition::new(x, pos.y));
     }
 }
 
@@ -482,6 +494,7 @@ fn main() {
             set_on_top,
             fit_note_height,
             resize_note_width,
+            note_right_edge,
             set_max_text_height,
             get_closed,
             restore_note

@@ -68,13 +68,18 @@ text.addEventListener("input", () => {
 
 // Drag the left or right edge to change the width.
 for (const edge of document.querySelectorAll(".edge")) {
-  edge.addEventListener("pointerdown", (e) => {
+  edge.addEventListener("pointerdown", async (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
     edge.setPointerCapture(e.pointerId);
     const startX = e.screenX;
     const startWidth = window.innerWidth;
-    const right = edge.id === "edge-left" ? window.screenX + startWidth : null;
+    // Ask the native window for its right edge: on macOS window.screenX isn't the window's
+    // real screen position, so using it made the note jump to the left of the screen.
+    const right = edge.id === "edge-left" ? await invoke("note_right_edge") : null;
+    if (edge.id === "edge-left" && right == null) return;
+    // The button may have been released while waiting for the right edge.
+    if (!edge.hasPointerCapture(e.pointerId)) return;
     const onMove = (e) => {
       const dx = e.screenX - startX;
       const width = right === null ? startWidth + dx : startWidth - dx;
