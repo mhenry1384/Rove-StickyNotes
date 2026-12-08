@@ -95,16 +95,20 @@ for (const edge of document.querySelectorAll(".edge")) {
 }
 
 // Drag the bottom edge of a scrolling note to change how tall it may grow.
-bottomEdge.addEventListener("pointerdown", (e) => {
+bottomEdge.addEventListener("pointerdown", async (e) => {
   if (e.button !== 0) return;
   e.preventDefault();
   bottomEdge.setPointerCapture(e.pointerId);
   const startY = e.screenY;
   const startHeight = text.getBoundingClientRect().height;
   // Keep the top edge where it is: the note may only grow down to the bottom of the screen's
-  // usable area. Growing past it would make fit_note_height push the whole note up.
-  const screenBottom = (window.screen.availTop ?? 0) + window.screen.availHeight;
-  const limit = screenBottom - window.screenY - titlebarHeight - BORDER;
+  // usable area. Growing past it would make fit_note_height push the whole note up. Ask the
+  // native window how much room is below its top: on macOS window.screenY isn't the window's
+  // real screen position, so using it made the note snap to a single line.
+  const room = await invoke("note_room_below");
+  // The button may have been released while waiting for the answer.
+  if (!bottomEdge.hasPointerCapture(e.pointerId)) return;
+  const limit = room == null ? Infinity : room - titlebarHeight - BORDER;
   const onMove = (e) => {
     const height = startHeight + e.screenY - startY;
     maxTextHeight = Math.max(minMaxHeight(), Math.min(limit, height));

@@ -436,6 +436,19 @@ fn note_right_edge(window: WebviewWindow) -> Option<i32> {
     Some(pos.x + size.width as i32)
 }
 
+/// Returns the logical height from a note's top edge down to the bottom of its monitor's work
+/// area, read when a bottom-edge drag starts. Like `note_right_edge`, it comes from the native
+/// window because WKWebView on macOS doesn't report `window.screenY` as the window's real
+/// position (it made the limit negative, so the note snapped to one line).
+#[tauri::command]
+fn note_room_below(window: WebviewWindow) -> Option<f64> {
+    let pos = window.outer_position().ok()?;
+    let monitor = window.current_monitor().ok()??;
+    let wa = monitor.work_area();
+    let bottom = wa.position.y + wa.size.height as i32;
+    Some((bottom - pos.y) as f64 / monitor.scale_factor())
+}
+
 /// Sets a note's width from its edge handles. When dragging the left edge, `right` is the
 /// physical x of the right edge (from `note_right_edge`), which stays put while the left edge
 /// moves.
@@ -495,6 +508,7 @@ fn main() {
             fit_note_height,
             resize_note_width,
             note_right_edge,
+            note_room_below,
             set_max_text_height,
             get_closed,
             restore_note
